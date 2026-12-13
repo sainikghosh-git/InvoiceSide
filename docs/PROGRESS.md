@@ -1,3 +1,7 @@
+# InvoiceSide implementation progress
+
+**14 December 2026** — [Frontend handoff, screenshots and verification](FRONTEND_VERIFICATION.md). Local testing passed. Commercial launch and paid checkout remain on hold. The historical backend reports below describe earlier checkpoints.
+
 # InvoiceSide Backend Implementation Progress
 
 **Last updated** — 13 December 2026  
@@ -348,3 +352,10 @@ This checkpoint supersedes the provisional phase boxes above for implemented bac
 - Previous SMTP 535 error permanently resolved
 
 **Production launch readiness**: Still gated on retention policy, commercial decisions, backup/restore drills, and staging ops verification per BACKEND_AUDIT.md.
+
+## 14 December 2026 · Web application
+
+- Added the frontend workspace, all public, authentication and dashboard routes, twelve reference adaptations, motion and previews. See the [twelve-section matrix, API mapping and local test commands](FRONTEND_VERIFICATION.md).
+- Reproduced a 400 when removing saved contact details. Profile PATCH now accepts explicit null for business email or website and client email. A new test confirms clearing fields leaves earlier invoices intact. Updated the API guide, OpenAPI, environment template and root CI checks.
+- Passed 17 Express/backend tests, 7 frontend money tests, 4 Chrome journeys, lint, strict types, builds and the npm audit. Browser tests use independent loopback databases and a synthetic SMTP sink per journey. Each keeps Express rate limits enabled. No deployment, real mail, customer data or external database use.
+- Retain the original future roadmap and release gates. Reported Atlas access and Brevo delivery were not reverified in this local frontend milestone.

@@ -2612,8 +2612,15 @@
                     "maxLength": 150
                   },
                   "email": {
-                    "type": "string",
-                    "format": "email"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "email"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "phone": {
                     "type": "string",
@@ -2629,8 +2636,15 @@
                     "maxLength": 80
                   },
                   "website": {
-                    "type": "string",
-                    "format": "uri"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "logoAssetId": {
                     "anyOf": [
@@ -3143,8 +3157,15 @@
                     "maxLength": 150
                   },
                   "email": {
-                    "type": "string",
-                    "format": "email"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "email"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "phone": {
                     "type": "string",

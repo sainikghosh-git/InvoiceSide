@@ -20,7 +20,11 @@ const businessProfile = editableDraft.shape.businessSnapshot.unwrap().extend({
   defaultNotes: z.string().max(2000).optional(),
   paymentInstructions: z.string().max(2000).optional(),
 });
-const clientPatch = clientProfile.partial().extend({ archived: z.boolean().optional() });
+const clearableEmail = party.shape.email.nullable();
+const clientPatch = clientProfile.partial().extend({ email: clearableEmail, archived: z.boolean().optional() });
+const businessPatch = businessProfile.partial().extend({
+  email: clearableEmail, website: businessProfile.shape.website.nullable(),
+});
 
 export const business = Router();
 business.use(requireAuth);
@@ -28,12 +32,15 @@ business.get('/', async (req, res) => {
   const record = await Business.findOne({ userId: req.user!.sub }).lean();
   res.json({ success: true, data: record?.profile ?? null });
 });
-business.patch('/', validateBody(businessProfile.partial()), async (req, res) => {
+business.patch('/', validateBody(businessPatch), async (req, res) => {
   const userId = req.user!.sub;
   const profile = await mongoose.connection.transaction(async session => {
     await lockOwner(userId, session);
     const existing = await Business.findOne({ userId }).session(session);
-    const profile = businessProfile.parse({ ...existing?.profile, ...req.body });
+    const next = { ...existing?.profile, ...req.body };
+    if (next.email === null) delete next.email;
+    if (next.website === null) delete next.website;
+    const profile = businessProfile.parse(next);
     if (profile.logoAssetId) {
       await validateAsset(userId, profile.logoAssetId, 'logo', session, profile.logoAssetId === existing?.profile.logoAssetId);
     }
@@ -73,11 +80,13 @@ clients.get('/:id', validateParams(invoiceId), async (req, res) => {
 });
 clients.patch('/:id', validateParams(invoiceId), validateBody(clientPatch), async (req, res) => {
   const { archived, ...patch } = req.body;
+  const clearEmail = patch.email === null;
+  if (clearEmail) delete patch.email;
   const set: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(patch)) set[`profile.${key}`] = value;
   if (patch.name !== undefined) set.name = patch.name;
   if (archived !== undefined) set.archivedAt = archived ? new Date() : null;
-  const record = await Client.findOneAndUpdate({ _id: req.params.id, userId: req.user!.sub }, { $set: set }, { returnDocument: 'after' });
+  const record = await Client.findOneAndUpdate({ _id: req.params.id, userId: req.user!.sub }, { $set: set, ...(clearEmail && { $unset: { 'profile.email': 1 } }) }, { returnDocument: 'after' });
   if (!record) throw new NotFoundError('Client not found');
   res.json({ success: true, data: { id: record.id, ...record.profile, archivedAt: record.archivedAt } });
 });

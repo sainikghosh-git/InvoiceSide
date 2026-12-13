@@ -45,3 +45,4 @@ jobs:
           INVOICESIDE_TEST_MONGO: mongodb://127.0.0.1:27017/?replicaSet=invoicesideTest
       - run: npm audit --audit-level=high
       - run: npm run build:backend
+      - run: npm run build:frontend

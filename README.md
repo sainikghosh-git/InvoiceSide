@@ -2,7 +2,7 @@
 
 **Create. Send. Sign.** — Professional invoicing SaaS for freelancers, agencies, and small businesses.
 
-InvoiceSide is a production-ready, modular monolith backend built with **Node.js 26 LTS**, **Express 5**, **TypeScript 7**, and **MongoDB 8**. It provides a complete invoicing API with authentication, invoice lifecycle management, PDF generation, and secure file handling.
+InvoiceSide is in local verification. Production launch and paid checkout remain on hold. The Next.js App Router frontend uses the existing backend built with **Node.js 26 LTS**, **Express 5**, **TypeScript 7**, and **MongoDB 8**. It provides a complete invoicing API with authentication, invoice lifecycle management, PDF generation, and secure file handling.
 
 ---
 
@@ -13,10 +13,10 @@ InvoiceSide is a production-ready, modular monolith backend built with **Node.js
 - **Financial Engine**: BigInt rational arithmetic, tax-exclusive calculations, multi-currency (165 ISO 4217), half-up rounding
 - **Templates**: 6 professional templates (Classic, Modern, Minimal, Executive, Creative, Editorial)
 - **PDF Generation**: PDFKit renderer, A4/US Letter, multi-page, selectable text, Unicode/currency glyphs, typed + drawn + uploaded signatures
-- **Assets**: Private PNG/JPEG uploads (2 MB, 2000px), Sharp re-encoding strips metadata
+- **Assets**: Private PNG/JPEG uploads (2 MiB, 2048px), Sharp re-encoding strips metadata
 - **Profiles**: Business profile with address, tax, branding, defaults; client catalog
 - **Plans**: Free (5 invoices/mo) / Pro (unlimited), centralized config, quota enforced in transactions
-- **Security**: Helmet, CORS, rate limiting, mongo-sanitize, Zod validation, ownership checks (404 not 403), audit logging
+- **Security**: Helmet, CORS, rate limiting, strict Zod validation, ownership checks (404 not 403), audit logging
 
 ---
 
@@ -24,6 +24,7 @@ InvoiceSide is a production-ready, modular monolith backend built with **Node.js
 
 ```
 InvoiceSide/
+├── frontend/                  # Next.js application and browser tests
 ├── backend/                    # Express API (Node 26, Express 5, TypeScript 7)
 │   ├── src/
 │   │   ├── config/            # env, db, plans
@@ -61,7 +62,8 @@ npm ci
 ### Configure Environment
 
 ```bash
-cp backend/.env.example backend/.env
+# For a new setup only. Preserve an existing backend/.env.
+test -f backend/.env || cp backend/.env.example backend/.env
 # Edit backend/.env with your credentials
 ```
 
@@ -86,7 +88,7 @@ Required variables:
 npm run dev:backend
 # → http://localhost:5001/health
 
-# Terminal 2: Frontend (when available)
+# Terminal 2: Frontend
 npm run dev:frontend
 # → http://localhost:3000
 ```
@@ -120,7 +122,7 @@ npm audit --audit-level=high
 
 ## 📮 Postman Collection
 
-1. Import `backend/postman/collection.json` + `environment.json`
+1. Import the `backend/postman/InvoiceSide API` folder and `backend/postman/environment.json`
 2. Set `baseUrl` = `http://localhost:5001` (or staging URL)
 3. Run **Public smoke** folder
 4. For **Invoice workflow**: authenticate → copy `accessToken` → set as variable
@@ -133,6 +135,7 @@ npm audit --audit-level=high
 |----------|-------------|
 | [PRD](docs/InvoiceSide_Final_PRD.md) | Full product requirements |
 | [Implementation Plan](docs/IMPLEMENTATION_PLAN.md) | 10-phase build plan |
+| [Frontend verification](docs/FRONTEND_VERIFICATION.md) | Screenshots, reference and API coverage, browser tests |
 | [Progress](docs/PROGRESS.md) | Verified status + blockers |
 | [Backend Audit](docs/BACKEND_AUDIT.md) | Architecture, gaps, launch gates |
 | [Security Audit](docs/SECURITY_AUDIT.md) | 10 findings remediated |
@@ -147,7 +150,7 @@ npm audit --audit-level=high
 - **Zero high/critical CVEs** (verified via `npm audit`)
 - **All 10 security findings remediated** (see `SECURITY_AUDIT.md`)
 - **Secrets never committed** (`.gitignore` covers `.env`, keys, certs, build output)
-- **Production-ready headers**: Helmet CSP, CORS, rate limits, mongo-sanitize
+- **Production-ready headers**: Helmet CSP, CORS, rate limits, strict schemas
 - **Audit logging**: Winston + Sentry (configure `SENTRY_DSN`)
 
 ---

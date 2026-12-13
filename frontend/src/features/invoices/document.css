@@ -1,0 +1,97 @@
+@font-face {
+  font-family: Noto;
+  src: url('/fonts/NotoSans.ttf');
+  font-display: swap;
+}
+@font-face {
+  font-family: NotoSerif;
+  src: url('/fonts/NotoSerif.ttf');
+  font-display: swap;
+}
+@font-face {
+  font-family: NotoItalic;
+  src: url('/fonts/NotoSans-Italic.ttf');
+  font-display: swap;
+}
+@font-face {
+  font-family: Caveat;
+  src: url('/fonts/Caveat.ttf');
+  font-display: swap;
+}
+.paper-frame {
+  container-type: inline-size;
+  width: 100%;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.paper {
+  background: white;
+  color: #08090d;
+  font:
+    400 1.68cqw/1.55 Noto,
+    sans-serif;
+  padding: 7.55cqw;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-shadow:
+    0 12px 36px #060d3d15,
+    0 0 0 1px #070b1712;
+}
+.paper section,
+.paper-strip {
+  margin-top: 2.2cqw;
+}
+.paper strong {
+  display: block;
+  color: var(--paper-heading);
+  font-weight: 400;
+  font-size: 2.19cqw;
+  margin-bottom: 0.55cqw;
+}
+.paper .paper-title,
+.paper .paper-total {
+  font-size: 4.36cqw;
+  color: var(--paper-primary);
+  line-height: 1.35;
+}
+.paper .paper-total {
+  font-size: 2.52cqw;
+}
+.paper.serif :is(strong, .paper-title, .paper-total) {
+  font-family: NotoSerif, serif;
+}
+.paper-strip {
+  color: white;
+  padding: 0.72cqw 1.3cqw;
+}
+.paper-item {
+  margin: 1.25cqw 0;
+}
+.paper img {
+  display: inline-block;
+  max-width: 19cqw;
+  max-height: 9cqw;
+}
+.paper section img {
+  max-width: 26cqw;
+  max-height: 11cqw;
+}
+@font-face {
+  font-family: Noto;
+  src: url('/fonts/NotoSans-latin.woff');
+  font-display: swap;
+  unicode-range: U+0020-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: NotoSerif;
+  src: url('/fonts/NotoSerif-latin.woff');
+  font-display: swap;
+  unicode-range: U+0020-00FF, U+2000-206F;
+}
+@font-face {
+  font-family: Caveat;
+  src: url('/fonts/Caveat-latin.woff');
+  font-display: swap;
+  unicode-range: U+0020-00FF, U+2000-206F;
+}

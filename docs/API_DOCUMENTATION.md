@@ -55,3 +55,5 @@ Trash holds recoverable invoices for 30 days and restores the previous lifecycle
 | 500 / 503 | `INTERNAL_ERROR` or `SERVICE_UNAVAILABLE`. Use the request ID when investigating. |
 
 Billing checkout, billing management portal, billing webhooks, invoice email delivery, federated login, and recipient signing have no live routes. The public plan route exposes configuration and explicitly reports disabled billing.
+
+For `PATCH /business`, send `null` to clear a saved email or website. For `PATCH /clients/:id`, send `null` to clear the email. Omitting a field preserves it. Existing invoice snapshots stay unchanged.

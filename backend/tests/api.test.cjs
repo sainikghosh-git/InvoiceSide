@@ -194,6 +194,26 @@ const payload = {
   tax: { name: 'GST', percentage: '10' },
 };
 
+test('optional profile contact fields can be cleared without changing existing snapshots', { skip: !mongo }, async () => {
+  const a = await fixture('profile-clear@example.test');
+  const email = 'billing@example.test';
+  await request(app).patch(path('/business')).set(a.auth).send({
+    name: 'Example Studio', address: { country: 'IN' }, email, website: 'https://example.test',
+  }).expect(200);
+  const client = await request(app).post(path('/clients')).set(a.auth).send({ name: 'Example', email }).expect(201);
+  const clientId = client.body.data.id;
+  const first = await request(app).post(path('/invoices')).set(a.auth).send({ clientId }).expect(201);
+  await request(app).patch(path('/business')).set(a.auth).send({ email: null, website: null }).expect(200);
+  await request(app).patch(path(`/clients/${clientId}`)).set(a.auth).send({ email: null }).expect(200);
+  const second = await request(app).post(path('/invoices')).set(a.auth).send({ clientId }).expect(201);
+  assert.equal(second.body.data.document.businessSnapshot.email, undefined);
+  assert.equal(second.body.data.document.businessSnapshot.website, undefined);
+  assert.equal(second.body.data.document.clientSnapshot.email, undefined);
+  const original = await request(app).get(path(`/invoices/${first.body.data.id}`)).set(a.auth).expect(200);
+  assert.equal(original.body.data.document.clientSnapshot.email, email);
+  assert.equal(original.body.data.document.businessSnapshot.email, email);
+});
+
 test('draft autosave, profiles, isolation, snapshot and PDF, archive, trash, restore', { skip: !mongo }, async () => {
   const a = await fixture('a@example.test');
   const b = await fixture('b@example.test');
