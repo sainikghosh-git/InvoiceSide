@@ -1,0 +1,15 @@
+$kind: http-request
+description: Delete client.
+url: "{{baseUrl}}/api/v1/clients/{{clientId}}"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([200]));
+      pm.test("Success envelope", () => pm.expect(pm.response.json().success).to.eql(true));
+    language: text/javascript
+order: 2000

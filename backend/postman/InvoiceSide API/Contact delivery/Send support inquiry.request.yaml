@@ -1,0 +1,24 @@
+$kind: http-request
+description: Send support inquiry.
+url: "{{baseUrl}}/api/v1/contact"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Local Test",
+      "email": "local@example.test",
+      "subject": "Synthetic contact test",
+      "message": "This is a synthetic local message."
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([200]));
+      pm.test("Success envelope", () => pm.expect(pm.response.json().success).to.eql(true));
+    language: text/javascript
+order: 1000

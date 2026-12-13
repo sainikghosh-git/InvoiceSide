@@ -1,0 +1,16 @@
+$kind: http-request
+description: Send an allowed Origin and the refresh cookie. Serialize refresh requests. The prior access token is revoked.
+url: "{{baseUrl}}/api/v1/auth/refresh"
+method: POST
+headers:
+  Origin: "{{origin}}"
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([200]));
+      pm.test("Success envelope", () => pm.expect(pm.response.json().success).to.eql(true));
+      if (pm.response.code < 300) pm.environment.set("accessToken", String(pm.response.json().data.accessToken));
+    language: text/javascript
+order: 7000

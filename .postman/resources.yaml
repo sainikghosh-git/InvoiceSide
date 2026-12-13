@@ -1,0 +1,11 @@
+# Use this workspace to collaborate
+workspace:
+  id: b90f76d2-975a-484c-8c37-ce3a7cba99b8
+
+localResources:
+  collections:
+    - ../backend/postman/InvoiceSide API
+  environments:
+    - ../backend/postman/environment.json
+  specs:
+    - ../docs/openapi.json

@@ -1,0 +1,21 @@
+$kind: http-request
+description: Send raw image bytes. Limit 2 MiB and 2048 × 2048. Select a local binary file in Postman.
+url: "{{baseUrl}}/api/v1/uploads?purpose=logo"
+method: POST
+headers:
+  Content-Type: image/png
+body:
+  type: file
+  content: {}
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([201]));
+      pm.test("Success envelope", () => pm.expect(pm.response.json().success).to.eql(true));
+      if (pm.response.code < 300) pm.environment.set("assetId", String(pm.response.json().data.id));
+    language: text/javascript
+order: 1000

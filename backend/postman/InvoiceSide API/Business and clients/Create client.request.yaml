@@ -1,0 +1,24 @@
+$kind: http-request
+description: Create client.
+url: "{{baseUrl}}/api/v1/clients"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Studio North"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([201]));
+      pm.test("Success envelope", () => pm.expect(pm.response.json().success).to.eql(true));
+      if (pm.response.code < 300) pm.environment.set("clientId", String(pm.response.json().data.id));
+    language: text/javascript
+order: 4000

@@ -1,0 +1,15 @@
+$kind: http-request
+description: Remove image from library.
+url: "{{baseUrl}}/api/v1/uploads/{{assetId}}"
+method: DELETE
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([200]));
+      pm.test("Success envelope", () => pm.expect(pm.response.json().success).to.eql(true));
+    language: text/javascript
+order: 4000

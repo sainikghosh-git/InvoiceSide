@@ -1,0 +1,25 @@
+$kind: http-request
+description: Assigns a number, records UTC-month usage and commits the immutable snapshot in one transaction.
+url: "{{baseUrl}}/api/v1/invoices/{{invoiceId}}/publish"
+method: POST
+headers:
+  Idempotency-Key: "{{publishKey}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: "{}"
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.environment.get("publishKey")) pm.environment.set("publishKey", pm.variables.replaceIn("{{$guid}}"));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([200]));
+      pm.test("Success envelope", () => pm.expect(pm.response.json().success).to.eql(true));
+      if (pm.response.code < 300) pm.environment.set("invoiceVersion", String(pm.response.json().data.version));
+    language: text/javascript
+order: 5000

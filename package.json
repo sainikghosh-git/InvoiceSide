@@ -1,0 +1,27 @@
+{
+  "name": "invoiceside",
+  "version": "1.0.0",
+  "private": true,
+  "description": "InvoiceSide - Professional invoicing SaaS platform",
+  "workspaces": [
+    "backend",
+    "packages/shared"
+  ],
+  "scripts": {
+    "dev:backend": "npm run build:shared && npm run dev --workspace=backend",
+    "build:backend": "npm run build:shared && npm run build --workspace=backend",
+    "start:backend": "npm run start --workspace=backend",
+    "test:backend": "npm run build:shared && npm run test --workspace=backend",
+    "lint:backend": "npm run lint --workspace=backend",
+    "typecheck:backend": "npm run build:shared && npm run typecheck --workspace=backend",
+    "dev:shared": "npm run dev --workspace=packages/shared",
+    "build:shared": "npm run build --workspace=packages/shared",
+    "test": "npm run test:backend",
+    "lint": "npm run lint:backend",
+    "typecheck": "npm run typecheck:backend"
+  },
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "packageManager": "npm@11.20.0"
+}

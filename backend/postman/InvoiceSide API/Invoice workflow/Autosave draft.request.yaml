@@ -1,0 +1,25 @@
+$kind: http-request
+description: Uses the current version. Omitted top-level fields are preserved. Supplied nested objects replace the matching draft section.
+url: "{{baseUrl}}/api/v1/invoices/{{invoiceId}}"
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "version": {{invoiceVersion}},
+      "notes": "Updated via Postman"
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([200]));
+      pm.test("Success envelope", () => pm.expect(pm.response.json().success).to.eql(true));
+      if (pm.response.code < 300) pm.environment.set("invoiceVersion", String(pm.response.json().data.version));
+    language: text/javascript
+order: 4000

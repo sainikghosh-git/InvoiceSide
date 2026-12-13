@@ -1,0 +1,23 @@
+$kind: http-request
+description: Finalized invoices are under a retention hold. Explicit confirmation is required for draft deletion.
+url: "{{baseUrl}}/api/v1/trash/invoices/{{invoiceId}}"
+method: DELETE
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "confirm": true
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([200]));
+      pm.test("Success envelope", () => pm.expect(pm.response.json().success).to.eql(true));
+    language: text/javascript
+order: 3000

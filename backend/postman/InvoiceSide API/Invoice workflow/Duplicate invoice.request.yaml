@@ -1,0 +1,19 @@
+$kind: http-request
+description: Duplicate invoice.
+url: "{{baseUrl}}/api/v1/invoices/{{invoiceId}}/duplicate"
+method: POST
+headers:
+  - key: Idempotency-Key
+    value: "{{draftKey}}"
+    disabled: true
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([201, 200]));
+      pm.test("Success envelope", () => pm.expect(pm.response.json().success).to.eql(true));
+    language: text/javascript
+order: 9000

@@ -1,0 +1,50 @@
+$kind: http-request
+description: Creates a draft and computes totals. Reuse the key with the identical JSON input for replay.
+url: "{{baseUrl}}/api/v1/invoices"
+method: POST
+headers:
+  Idempotency-Key: "{{draftKey}}"
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Design invoice",
+      "currency": "USD",
+      "businessSnapshot": {
+        "name": "Example Studio",
+        "address": {
+          "country": "IN"
+        }
+      },
+      "clientSnapshot": {
+        "name": "Studio North"
+      },
+      "items": [
+        {
+          "name": "Design services",
+          "quantity": "2",
+          "unitPriceMinor": "50000"
+        }
+      ],
+      "tax": {
+        "name": "GST",
+        "percentage": "10"
+      }
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: beforeRequest
+    code: if (!pm.environment.get("draftKey")) pm.environment.set("draftKey", pm.variables.replaceIn("{{$guid}}"));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([201, 200]));
+      pm.test("Success envelope", () => pm.expect(pm.response.json().success).to.eql(true));
+      if (pm.response.code < 300) pm.environment.set("invoiceId", String(pm.response.json().data.id));
+      if (pm.response.code < 300) pm.environment.set("invoiceVersion", String(pm.response.json().data.version));
+    language: text/javascript
+order: 2000

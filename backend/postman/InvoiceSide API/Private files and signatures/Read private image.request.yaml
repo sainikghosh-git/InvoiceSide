@@ -1,0 +1,13 @@
+$kind: http-request
+description: Read private image.
+url: "{{baseUrl}}/api/v1/uploads/{{assetId}}"
+method: GET
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([200]));
+    language: text/javascript
+order: 2000

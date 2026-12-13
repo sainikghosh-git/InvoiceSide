@@ -1,0 +1,28 @@
+$kind: http-request
+description: Save signature.
+url: "{{baseUrl}}/api/v1/signatures"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "label": "Studio signature",
+      "signature": {
+        "type": "typed",
+        "text": "Studio name"
+      }
+    }
+auth:
+  type: bearer
+  credentials:
+    token: "{{accessToken}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status", () => pm.expect(pm.response.code).to.be.oneOf([201]));
+      pm.test("Success envelope", () => pm.expect(pm.response.json().success).to.eql(true));
+      if (pm.response.code < 300) pm.environment.set("signatureId", String(pm.response.json().data.id));
+    language: text/javascript
+order: 4000

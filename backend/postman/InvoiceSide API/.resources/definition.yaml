@@ -1,0 +1,2 @@
+$kind: collection
+description: Only use disposable test accounts in local or isolated environments. Run Public smoke first. Complete signup and verification manually, or supply a test login and run its request, then run Invoice workflow. Other folders include state-changing examples.

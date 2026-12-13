@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022"],
+    "strict": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@invoiceside/shared/*": ["packages/shared/src/*"]
+    }
+  },
+  "references": [
+    { "path": "./backend" },
+    { "path": "./packages/shared" }
+  ],
+  "exclude": ["node_modules", "dist", "build", "**/node_modules/**"]
+}
