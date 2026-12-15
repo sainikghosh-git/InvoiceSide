@@ -359,3 +359,13 @@ This checkpoint supersedes the provisional phase boxes above for implemented bac
 - Reproduced a 400 when removing saved contact details. Profile PATCH now accepts explicit null for business email or website and client email. A new test confirms clearing fields leaves earlier invoices intact. Updated the API guide, OpenAPI, environment template and root CI checks.
 - Passed 17 Express/backend tests, 7 frontend money tests, 4 Chrome journeys, lint, strict types, builds and the npm audit. Browser tests use independent loopback databases and a synthetic SMTP sink per journey. Each keeps Express rate limits enabled. No deployment, real mail, customer data or external database use.
 - Retain the original future roadmap and release gates. Reported Atlas access and Brevo delivery were not reverified in this local frontend milestone.
+
+### 14 December 2026 · Frontend refinement
+- [x] Adapt Stitch authentication, preserve the approved home and dashboard, and restore the shared login flow.
+- [x] Add six optional interactive design studies, full-size samples and accessible preview controls.
+- [x] Verify the frontend build, lint, types, dependency audit, 7 unit tests and 6 browser journeys. See [screens and remaining work](FRONTEND_VERIFICATION.md#stitch-refinement--14-december-2026).
+- [ ] Separately scope versioned PDFKit layouts and Google sign-in. No deployment or backend edits during this pass.
+
+### 14 December 2026 · Dashboard and template follow-up
+- Corrected mobile invoice rows, shared control alignment, template sizing and dialog actions. Captured [before and after views and six PDFKit specifications](FRONTEND_VERIFICATION.md#authenticated-ui-and-document-designs--14-december-2026).
+- Frontend lint, strict types, seven unit tests, three targeted Chrome journeys and production build passed. The six studies remain separate from current PDF output. No deployment or backend changes in this follow-up.

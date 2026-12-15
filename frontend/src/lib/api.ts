@@ -18,7 +18,7 @@ const errors: Record<string, string> = {
   VERSION_CONFLICT: 'Another save changed this invoice. Reload the saved version before continuing.',
   TRASH_RECOVERY_EXPIRED: 'The recovery period has ended.',
   RETENTION_HOLD: 'This finalized invoice is on retention hold.',
-  EMAIL_NOT_VERIFIED: 'Verify your email before signing in.',
+  EMAIL_NOT_VERIFIED: 'Check your inbox for a verification link. Use the password you just entered.',
 };
 const http: Record<number, string> = {
   401: 'Please check your credentials or sign in again.',
@@ -82,6 +82,15 @@ async function request(path: string, method: Method, body: unknown, bearer: stri
   if (!res.ok) {
     const { error } = await res.json().catch(() => ({}));
     const code = String(error?.code ?? '');
+    if (res.status === 400 && path === '/auth/verify-email') {
+      throw new ApiError(
+        error?.fields?.password
+          ? 'Use the password you chose for this signup. If you forgot it, sign up again and open the new email.'
+          : 'This link has expired or was already used. Try logging in or request another link.',
+        res.status,
+        code,
+      );
+    }
     const detail =
       res.status === 400
         ? Object.entries(error?.fields ?? {})

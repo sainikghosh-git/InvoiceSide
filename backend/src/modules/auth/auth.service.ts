@@ -35,11 +35,13 @@ async function countAccountAttempt(email: string, action: string): Promise<strin
   return key;
 }
 
-async function issueEmailToken(userId: Types.ObjectId, type: VerificationTokenType, session: ClientSession) {
+type Signup = { signupPasswordHash: string; signupName: string };
+
+async function issueEmailToken(userId: Types.ObjectId, type: VerificationTokenType, session: ClientSession, signup?: Signup) {
   const token = generateSecureToken();
   const hours = type === 'email_verification' ? 24 : 1;
   await VerificationToken.create([{
-    userId, type, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + hours * 3_600_000),
+    userId, type, ...signup, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + hours * 3_600_000),
   }], { session });
   return token;
 }
@@ -64,6 +66,10 @@ export async function register(input: { fullName: string; email: string; passwor
     deliver('verification', () => sendVerificationEmail(input.email, input.fullName, token));
   } catch (error) {
     if (!duplicateKey(error)) throw error;
+    // A repeat signup may propose credentials, but only the mailbox owner can commit them.
+    await requestEmailToken(input.email, 'email_verification', {
+      signupPasswordHash: passwordHash, signupName: input.fullName,
+    });
   }
 }
 
@@ -85,7 +91,12 @@ export async function login(input: { email: string; password: string }, userAgen
   if (!user || !matches || user.accountStatus !== 'active') {
     throw new UnauthorizedError('Invalid email or password');
   }
-  if (!user.emailVerifiedAt) throw new ForbiddenError('Please verify your email', 'EMAIL_NOT_VERIFIED');
+  if (!user.emailVerifiedAt) {
+    await requestEmailToken(user.email, 'email_verification', {
+      signupPasswordHash: user.passwordHash, signupName: user.fullName,
+    });
+    throw new ForbiddenError('Check your inbox to verify your email', 'EMAIL_NOT_VERIFIED');
+  }
 
   const tokens = await mongoose.connection.transaction(async (session) => {
     const current = await User.findOneAndUpdate(
@@ -147,40 +158,54 @@ async function consumeEmailToken(token: string, type: VerificationTokenType, ses
   const grant = await VerificationToken.findOneAndUpdate(
     { tokenHash: hashToken(token), type, usedAt: null, expiresAt: { $gt: now } },
     { usedAt: now }, { session },
-  );
+  ).select('+signupPasswordHash');
   if (!grant) throw new ValidationError('Invalid or expired token', { token: ['Invalid or expired token'] });
-  return grant.userId;
+  return grant;
 }
 
 export async function verifyEmail(token: string, password: string): Promise<void> {
   const user = await mongoose.connection.transaction(async (session) => {
-    const userId = await consumeEmailToken(token, 'email_verification', session);
+    const { userId, signupPasswordHash, signupName } = await consumeEmailToken(token, 'email_verification', session);
     const pending = await User.findOne({ _id: userId, accountStatus: 'active', emailVerifiedAt: null }).select('+passwordHash').session(session);
-    if (!pending || !await bcrypt.compare(password, pending.passwordHash)) {
-      throw new ValidationError('Invalid verification credentials', { token: ['Invalid verification credentials'] });
+    if (!pending || !await bcrypt.compare(password, signupPasswordHash ?? pending.passwordHash)) {
+      throw new ValidationError('Invalid verification credentials', { password: ['Use the password for this signup link.'] });
     }
+    await VerificationToken.deleteMany({ userId, type: 'email_verification' }).session(session);
     return User.findOneAndUpdate(
       { _id: userId, accountStatus: 'active', emailVerifiedAt: null },
-      { emailVerifiedAt: new Date() }, { session },
+      { emailVerifiedAt: new Date(), ...(signupPasswordHash && {
+        passwordHash: signupPasswordHash, fullName: signupName, termsAcceptedAt: new Date(),
+      }) }, { session },
     );
   });
   if (user) deliver('welcome', () => sendWelcomeEmail(user.email, user.fullName));
 }
 
-async function requestEmailToken(email: string, type: VerificationTokenType): Promise<void> {
-  await countAccountAttempt(email, type);
+async function requestEmailToken(email: string, type: VerificationTokenType, signup?: Signup): Promise<void> {
+  // Signup and login already have per-account limits. Keep duplicate registration responses generic.
+  if (!signup) await countAccountAttempt(email, type);
   const result = await mongoose.connection.transaction(async (session) => {
     const user = await User.findOneAndUpdate({
       email, accountStatus: 'active',
       emailVerifiedAt: type === 'email_verification' ? null : { $type: 'date' },
     }, { $inc: { sessionMutation: 1 } }, { session, timestamps: false });
     if (!user) return null;
-    await VerificationToken.deleteMany({ userId: user._id, type, usedAt: null }).session(session);
-    return { user, token: await issueEmailToken(user._id, type, session) };
+    let proposal = signup;
+    if (type === 'password_reset') {
+      await VerificationToken.deleteMany({ userId: user._id, type, usedAt: null }).session(session);
+    } else if (!proposal) {
+      // Resend the latest attempt. Delayed verification emails remain usable until one succeeds.
+      const last = await VerificationToken.findOne({ userId: user._id, type, usedAt: null, expiresAt: { $gt: new Date() } })
+        .select('+signupPasswordHash').sort({ createdAt: -1, _id: -1 }).session(session);
+      if (last?.signupPasswordHash && last.signupName) {
+        proposal = { signupPasswordHash: last.signupPasswordHash, signupName: last.signupName };
+      }
+    }
+    return { user, name: proposal?.signupName ?? user.fullName, token: await issueEmailToken(user._id, type, session, proposal) };
   });
   if (!result) return;
   const send = type === 'email_verification' ? sendVerificationEmail : sendPasswordResetEmail;
-  deliver(type, () => send(result.user.email, result.user.fullName, result.token));
+  deliver(type, () => send(result.user.email, result.name, result.token));
 }
 
 export const resendVerificationEmail = (email: string) => requestEmailToken(email, 'email_verification');
@@ -189,7 +214,7 @@ export const forgotPassword = (email: string) => requestEmailToken(email, 'passw
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
   const passwordHash = await bcrypt.hash(newPassword, BCRYPT_COST);
   await mongoose.connection.transaction(async (session) => {
-    const userId = await consumeEmailToken(token, 'password_reset', session);
+    const { userId } = await consumeEmailToken(token, 'password_reset', session);
     const user = await User.findOneAndUpdate(
       { _id: userId, accountStatus: 'active', emailVerifiedAt: { $type: 'date' } },
       { passwordHash }, { session },

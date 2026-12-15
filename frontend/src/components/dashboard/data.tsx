@@ -30,6 +30,7 @@ export function Status({ query }: { query: { error: unknown; isPending: boolean;
 }
 export function Pager({ data, go }: { data: Page<unknown>; go: (page: number) => void }) {
   const { page, totalPages, total } = data.pagination;
+  if (totalPages <= 1) return null;
   return (
     <div className="row justify-end">
       <span className="hint">

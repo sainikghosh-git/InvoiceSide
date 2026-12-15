@@ -43,12 +43,15 @@ export function useAction() {
     [pending, set] = useState(false),
     [error, fail] = useState<unknown>(),
     [success, done] = useState('');
+  function clearFeedback() {
+    fail(null);
+    done('');
+  }
   async function run(fn: () => Promise<unknown>, notice = '') {
     if (lock.current) return;
     lock.current = true;
     set(true);
-    fail(null);
-    done('');
+    clearFeedback();
     try {
       await fn();
       done(notice);
@@ -59,7 +62,7 @@ export function useAction() {
       lock.current = false;
     }
   }
-  return { run, pending, error, feedback: <Feedback error={error} success={success} /> };
+  return { run, pending, error, clearFeedback, feedback: <Feedback error={error} success={success} /> };
 }
 export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);

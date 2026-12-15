@@ -32,6 +32,7 @@ test('profiles, image signatures, preferences, mobile preview and recovery', asy
   await page.getByRole('combobox', { name: 'Theme' }).selectOption('dark');
   await btn('Save settings').click();
   await expect(page.locator('.workspace')).toHaveClass(/dark/);
+  if (process.env.UI_CAPTURE_DIR) await page.screenshot({ path: process.env.UI_CAPTURE_DIR + '/dark.png' });
   await link('Business').click();
   await field('Business name').fill('Mobile Studio');
   await field('Country code').fill('IN');

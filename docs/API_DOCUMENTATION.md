@@ -10,6 +10,12 @@
 - JSON success responses use `{"success":true,"data":...}`. Paged responses include `pagination` with `page`, `limit`, `total`, and `totalPages`. Errors use `{"success":false,"error":{"code":"...","message":"...","fields":{...}}}`. The `fields` map is optional. PDFs and private raster reads return binary data. The API includes `X-Request-Id` and sets `Cache-Control: no-store`.
 - Account IDs, invoice IDs, client IDs, and asset IDs are MongoDB ObjectId strings. Cross-account lookups return 404. Client-supplied totals, state, sequence, or owner fields are rejected by input schemas.
 
+## Email verification
+
+Registration returns a generic 202. For a new or still-unverified address, each signup requests an email. Use the password from the signup that produced the link. Repeating signup never replaces the stored credentials until the corresponding link and password are confirmed. Already verified accounts are unchanged.
+
+Login with valid credentials for an unverified account requests another email and returns `EMAIL_NOT_VERIFIED`. Manual resend uses the latest unexpired attempt. Verification links expire after 24 hours and successful verification invalidates all outstanding links. A wrong password can be corrected on the same link. A temporary SMTP failure gets one automatic retry. Acceptance of a request does not guarantee inbox delivery.
+
 ## Operations
 
 | Area | Endpoints relative to `/api/v1` |

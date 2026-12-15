@@ -13,6 +13,7 @@ if (mongo && !localMongo.test(mongo)) throw new Error('Use an isolated loopback 
 const testDB = `invoiceside_test_${randomBytes(6).toString('hex')}`;
 const mail = [];
 let smtpAcceptsAuth = true;
+let deferNextDelivery = false;
 let smtp, app, database, models;
 const sockets = new Set();
 const headers = token => ({ Authorization: `Bearer ${token}` });
@@ -34,6 +35,12 @@ function mailServer() {
         pending = pending.slice(end + 2);
         if (message !== null) {
           if (line === '.') {
+            if (deferNextDelivery) {
+              deferNextDelivery = false;
+              message = null;
+              socket.write('451 Temporary delivery failure\r\n');
+              continue;
+            }
             mail.push(message.join('\n').replace(/=\n/g, '').replace(/=3D/g, '='));
             message = null;
             socket.write('250 received\r\n');
@@ -87,9 +94,9 @@ after(async () => {
   }
 });
 
-async function waitForEmail(pattern) {
+async function waitForEmail(pattern, start = 0) {
   for (let i = 0; i < 100; i++) {
-    const match = mail.map(text => text.match(pattern)).find(Boolean);
+    const match = mail.slice(start).map(text => text.match(pattern)).find(Boolean);
     if (match) return match[1];
     await new Promise(resolve => setTimeout(resolve, 25));
   }
@@ -124,7 +131,35 @@ test('SMTP startup check detects rejected credentials without sending mail', { s
   }
 });
 
+test('pending signup emails each attempt and activates only the confirmed credentials', { skip: !mongo }, async () => {
+  const email = 'pending@example.test';
+  const newer = 'another-test-passphrase';
+  const auth = require('../dist/modules/auth/auth.service.js');
+  const { ValidationError } = require('../dist/middleware/errorHandler.js');
+  const register = value => auth.register({ email, fullName: 'Sample', password: value });
+  const pattern = /verify-email\?token=([a-f0-9]{64})/;
+  const start = mail.length;
+  deferNextDelivery = true;
+  await register(password);
+  const original = await waitForEmail(pattern, start);
+  const retry = mail.length;
+  await register(newer);
+  const next = await waitForEmail(pattern, retry);
+  assert.notEqual(next, original);
+  assert.ok(await bcrypt.compare(password, (await models.User.findOne({ email }).select('+passwordHash')).passwordHash));
+  const resend = mail.length;
+  await auth.resendVerificationEmail(email);
+  const latest = await waitForEmail(pattern, resend);
+  await assert.rejects(auth.verifyEmail(latest, password), ValidationError);
+  await auth.verifyEmail(latest, newer);
+  await assert.rejects(auth.verifyEmail(original, password), ValidationError);
+  await assert.rejects(auth.verifyEmail(next, newer), ValidationError);
+  await register(password);
+  assert.ok(await bcrypt.compare(newer, (await models.User.findOne({ email }).select('+passwordHash')).passwordHash));
+});
+
 test('registration, verified login, refresh, reset, and revocation against MongoDB and SMTP', { skip: !mongo }, async () => {
+  const start = mail.length;
   const email = 'owner@example.test';
   const signup = { fullName: 'Zoë Sample', email, password, confirmPassword: password, acceptTerms: true };
   const { env } = require('../dist/config/env.js');
@@ -139,7 +174,7 @@ test('registration, verified login, refresh, reset, and revocation against Mongo
   assert.equal(pending.emailVerifiedAt, null);
   const duplicate = await request(app).post(path('/auth/register')).send(signup).expect(202);
   assert.deepEqual(accepted.body, duplicate.body);
-  const verification = await waitForEmail(/verify-email\?token=([a-f0-9]{64})/);
+  const verification = await waitForEmail(/verify-email\?token=([a-f0-9]{64})/, start);
   await request(app).post(path('/auth/verify-email')).send({ token: verification, password: 'different-test-password' }).expect(400);
   await request(app).post(path('/auth/verify-email')).send({ token: verification, password }).expect(200);
   await request(app).post(path('/auth/verify-email')).send({ token: verification, password }).expect(400);

@@ -100,7 +100,7 @@ export function Actions({
   }
   return (
     <div className="stack">
-      <div className="row">
+      <div className="row invoice-actions">
         {item.isDeleted ? (
           <>
             {item.purgeAt && Date.parse(item.purgeAt) > Date.now() && button('restore', 'Restore')}

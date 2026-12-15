@@ -7,7 +7,44 @@ import type { Template, Invoice, Draft, Business } from '@/lib/domain';
 import { api } from '@/lib/api';
 import { Document } from './document';
 import { Button } from '@/components/ui/button';
-import { useAction } from '@/components/ui/fields';
+import { Modal, useAction } from '@/components/ui/fields';
+const gallerySample: Draft = {
+  ...sample,
+  businessSnapshot: {
+    name: 'Studio North',
+    address: {
+      line1: '38 Mercer Street',
+      city: 'New York',
+      region: 'NY',
+      postalCode: '10013',
+      country: 'US',
+    },
+    email: 'hello@north.example',
+  },
+  clientSnapshot: {
+    name: 'Fieldwork Design',
+    address: { line1: '12 Pearl Street', city: 'Brooklyn', region: 'NY', postalCode: '11201', country: 'US' },
+    email: 'accounts@fieldwork.example',
+  },
+  items: [
+    {
+      name: 'Brand identity',
+      description: 'Wordmark and visual guidelines',
+      quantity: '1',
+      unitPriceMinor: '195000',
+    },
+    { name: 'Art direction', description: 'Campaign development', quantity: '6', unitPriceMinor: '12500' },
+    { name: 'Packaging design', quantity: '2', unitPriceMinor: '45000' },
+    { name: 'Production files', quantity: '1', unitPriceMinor: '24000' },
+  ],
+  tax: { name: 'Tax', percentage: '8' },
+  discount: { type: 'percentage', value: '5' },
+  paymentInstructions: 'Bank transfer · Use the invoice number as your reference.',
+  notes: 'Thank you for your partnership.',
+  customization: { dateFormat: 'long', signaturePosition: 'right' },
+};
+const pro = (id: Template['id']) => ['executive', 'creative', 'editorial'].includes(id);
+
 export function Picker({
   templates,
   id,
@@ -17,24 +54,75 @@ export function Picker({
   id?: string;
   onPick: (id: Template['id']) => void;
 }) {
+  const [view, show] = useState<Template>();
+  const [zoomed, zoom] = useState(false);
+  const [pdf, setPdf] = useState(false);
+  const preview = (t: Template) => (
+    <Document concept={!pdf} draft={{ ...gallerySample, templateId: t.id }} number="INV-0042" />
+  );
   return (
-    <div className="template-grid">
-      {templates.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          disabled={!t.available}
-          onClick={() => onPick(t.id)}
-          aria-pressed={t.id === id}
-        >
-          <div aria-hidden="true" className="mb-4">
-            <Document draft={{ ...sample, templateId: t.id }} number="INV-0001" />
+    <>
+      <div className="row justify-between">
+        <p className="hint">
+          The new designs are for on-screen previews. Downloads still use the standard PDF layout.
+        </p>
+        <label className="row text-sm template-toggle">
+          <input type="checkbox" checked={pdf} onChange={(e) => setPdf(e.target.checked)} />
+          Show standard PDF layout
+        </label>
+      </div>
+      <div className="template-grid">
+        {templates.map((t) => (
+          <div key={t.id} className="template-card" data-selected={id === t.id}>
+            <button
+              type="button"
+              className="template-open"
+              aria-label={'Preview ' + t.name}
+              onClick={() => {
+                zoom(false);
+                show(t);
+              }}
+            >
+              <div aria-hidden="true">{preview(t)}</div>
+              <span>{pdf ? 'Preview PDF layout' : 'Full preview'}</span>
+            </button>
+            <div className="row justify-between">
+              <b>{t.name}</b>
+              <small className={pro(t.id) ? 'pro-plan' : ''}>{pro(t.id) ? 'Pro' : 'Free'}</small>
+            </div>
+            <Button
+              variant={id === t.id ? 'default' : 'outline'}
+              disabled={!t.available}
+              aria-pressed={id === t.id}
+              aria-label={'Use ' + t.name}
+              onClick={() => onPick(t.id)}
+            >
+              {!t.available ? 'Pro only' : id === t.id ? 'Selected' : 'Use template'}
+            </Button>
           </div>
-          <b>{t.name}</b>
-          {!t.available && ' · Pro'}
-        </button>
-      ))}
-    </div>
+        ))}
+      </div>
+      {view && (
+        <Modal
+          title={view.name + (pdf ? ' · PDF layout' : ' · Screen preview')}
+          close={() => show(undefined)}
+        >
+          {!pdf && <p className="hint mb-4">Downloads still use the standard PDF layout.</p>}
+          <Button size="small" variant="outline" className="mb-3" onClick={() => zoom(!zoomed)}>
+            {zoomed ? 'Fit page width' : 'Enlarge'}
+          </Button>
+          <div
+            key={view.id}
+            className={'template-expanded' + (zoomed ? ' zoomed' : '')}
+            tabIndex={0}
+            role="region"
+            aria-label="Scrollable template"
+          >
+            {preview(view)}
+          </div>
+        </Modal>
+      )}
+    </>
   );
 }
 export default function Templates() {

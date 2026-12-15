@@ -16,6 +16,7 @@ export function Preview({
   number?: string | null;
   precision?: number;
 }) {
+  const [pdf, setPdf] = useState(false);
   const [scale, set] = useState(100),
     logo = draft.businessSnapshot.logoAssetId,
     id = draft.signature?.type === 'typed' ? undefined : draft.signature?.assetId;
@@ -47,9 +48,19 @@ export function Preview({
           </Button>
         </div>
       </div>
+      {!number && (
+        <div>
+          <label className="row text-sm template-toggle">
+            <input type="checkbox" checked={pdf} onChange={(e) => setPdf(e.target.checked)} /> Show standard
+            PDF layout
+          </label>
+          {!pdf && <p className="hint">Screen preview only. Downloads use the standard PDF layout.</p>}
+        </div>
+      )}
       <div className="preview-viewport" tabIndex={0} role="region" aria-label="Scrollable invoice">
         <div style={{ width: scale + '%' }}>
           <Document
+            concept={!number && !pdf}
             draft={draft}
             totals={totals}
             number={number}

@@ -1,4 +1,5 @@
 import nodemailer, { Transporter } from 'nodemailer';
+import { setTimeout as delay } from 'node:timers/promises';
 import { ServiceUnavailableError } from '../middleware/errorHandler.js';
 import { env } from '../config/env.js';
 
@@ -114,7 +115,19 @@ The InvoiceSide Team
 </html>
   `.trim();
 
-  await sendEmail({ to: email, subject: 'Verify your InvoiceSide account', text, html });
+  const message = { to: email, subject: 'Verify your InvoiceSide account', text, html };
+  try {
+    await sendEmail(message);
+  } catch (error) {
+    // Retry a temporary SMTP rejection or connection failure once with the same link.
+    const { responseCode, code } = error as { responseCode?: number; code?: string };
+    const temporary = responseCode
+      ? responseCode >= 400 && responseCode < 500
+      : ['ECONNECTION', 'ETIMEDOUT', 'ECONNRESET', 'EAI_AGAIN'].includes(code ?? '');
+    if (!temporary) throw error;
+    await delay(750);
+    await sendEmail(message);
+  }
 }
 
 export async function sendPasswordResetEmail(email: string, fullName: string, token: string): Promise<void> {

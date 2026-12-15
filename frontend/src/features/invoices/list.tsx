@@ -106,7 +106,7 @@ export default function Invoices({ filter = '' }: { filter?: string }) {
             <div className="panel">No matching invoices.</div>
           ) : (
             <div className="table-wrap" role="region" aria-label="Invoice list" tabIndex={0}>
-              <table>
+              <table className={trash ? 'invoice-ledger recovery' : 'invoice-ledger'}>
                 {trash ? (
                   <thead>
                     <tr>

@@ -8,10 +8,10 @@ type Design = Pick<Draft, 'customization' | 'templateId' | 'removeBranding'>;
 function Color({ label, value, change }: { label: string; value: string; change: (v: string) => void }) {
   const [input, set] = useState<string>();
   return (
-    <div className="row">
+    <div className="row color-field">
       <input
         type="color"
-        className="size-10 mt-6"
+        className="size-11"
         aria-label={label + ' picker'}
         value={value}
         onChange={(e) => {
@@ -74,7 +74,20 @@ export function StyleControls({
             onChange={(e) => patch({ [k]: e.target.value })}
           >
             {options.map((v) => (
-              <option key={v}>{v}</option>
+              <option key={v} value={v}>
+                {
+                  {
+                    sans: 'Sans serif',
+                    serif: 'Serif',
+                    A4: 'A4',
+                    LETTER: 'US Letter',
+                    iso: 'ISO · YYYY-MM-DD',
+                    long: 'Long date',
+                    left: 'Left',
+                    right: 'Right',
+                  }[v]
+                }
+              </option>
             ))}
           </Select>
         ))}
@@ -93,7 +106,11 @@ export function StyleControls({
         {['#0734DB', '#060D3D', '#0F766E', '#7E22CE'].map((color) => (
           <button
             type="button"
-            className="size-9 rounded-full"
+            className="size-10 rounded-full swatch"
+            title={'Apply palette ' + color}
+            aria-pressed={
+              primary === color && (c.tableHeaderColor ?? primary) === color && c.headingColor === color
+            }
             aria-label={'Apply palette ' + color}
             key={color}
             style={{ background: color }}

@@ -4,7 +4,7 @@ import './document.css';
 function Details({ party: p, label }: { party: Party; label: string }) {
   const a = p.address;
   return (
-    <section>
+    <section className={label === 'From' ? 'paper-sender' : 'paper-recipient'}>
       <strong>{label}</strong>
       {[
         p.name,
@@ -25,9 +25,11 @@ export function Document({
   draft: d,
   number,
   totals,
+  concept = false,
   assets = {},
   precision,
 }: {
+  concept?: boolean;
   draft: Draft;
   number?: string | null;
   totals?: Totals;
@@ -38,6 +40,12 @@ export function Document({
     s = d.signature,
     t = totals ?? calculateInvoiceTotals(d),
     primary = style.primaryColor ?? colors[d.templateId];
+  const inkOn = (color: string) => {
+    const [r, g, b] = [1, 3, 5]
+      .map((start) => parseInt(color.slice(start, start + 2), 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? '#000' : '#fff';
+  };
   const money = (v: string) =>
     d.currency + ' ' + formatMinorUnits(v, precision ?? getCurrency(d.currency).minorUnits);
   const date = (v: string) =>
@@ -52,60 +60,119 @@ export function Document({
   return (
     <div className="paper-frame">
       <article
+        data-concept={concept ? d.templateId : undefined}
         className={'paper ' + (style.fontFamily === 'serif' || d.templateId === 'editorial' ? 'serif' : '')}
         style={
           {
             '--paper-primary': primary,
+            ...(concept && {
+              '--strip': style.tableHeaderColor ?? primary,
+              '--on-primary': inkOn(primary),
+              '--on-strip': inkOn(style.tableHeaderColor ?? primary),
+            }),
             '--paper-heading': style.headingColor ?? '#08090D',
             minHeight: style.pageSize === 'LETTER' ? '129.4cqw' : '141.4cqw',
           } as React.CSSProperties
         }
       >
-        {d.businessSnapshot.logoAssetId && graphic(d.businessSnapshot.logoAssetId, 'Business logo')}
-        <div className="paper-title">{d.title}</div>
-        <div>{number || 'DRAFT'}</div>
-        <div>Issued {date(d.issueDate)}</div>
-        {d.dueDate && <div>Due {date(d.dueDate)}</div>}
-        {d.purchaseOrder && <div>Reference {d.purchaseOrder}</div>}
-        <Details party={d.businessSnapshot} label="From" />
-        <Details party={d.clientSnapshot} label="Bill to" />
-        <div className="paper-strip" style={{ background: style.tableHeaderColor ?? primary }}>
-          Line items
-        </div>
-        {d.items.map((item, i) => (
-          <div className="paper-item" key={i}>
-            {item.name}
-            {item.description && <div>{item.description}</div>}
+        {d.businessSnapshot.logoAssetId && (
+          <div className="paper-logo">{graphic(d.businessSnapshot.logoAssetId, 'Business logo')}</div>
+        )}
+        <div className="paper-head">
+          <div className="paper-title">{d.title}</div>
+          <div className="paper-id">{number || 'DRAFT'}</div>
+          <div className="paper-dates">
             <div>
-              {item.quantity} × {money(item.unitPriceMinor)} {money(t.amounts[i])}
+              <span>Issued</span> {date(d.issueDate)}
             </div>
+            {d.dueDate && (
+              <div>
+                <span>Due</span> {date(d.dueDate)}
+              </div>
+            )}
+            {d.purchaseOrder && (
+              <div>
+                <span>Reference</span> {d.purchaseOrder}
+              </div>
+            )}
           </div>
-        ))}
-        <section>
+        </div>
+        <div className="paper-parties">
+          <Details party={d.businessSnapshot} label="From" />
+          <Details party={d.clientSnapshot} label="Bill to" />
+        </div>
+        <div className="paper-lines">
+          <div className="paper-strip" style={{ background: style.tableHeaderColor ?? primary }}>
+            {concept ? (
+              <>
+                <span>Description</span>
+                <span>Qty</span>
+                <span>Unit price</span>
+                <span>Amount</span>
+              </>
+            ) : (
+              'Line items'
+            )}
+          </div>
+          {d.items.map((item, i) => (
+            <div className="paper-item" key={i}>
+              <div>
+                {item.name}
+                {item.description && <div>{item.description}</div>}
+              </div>
+              {concept ? (
+                <>
+                  <span>{item.quantity}</span>
+                  <span>{money(item.unitPriceMinor)}</span>
+                  <span>{money(t.amounts[i])}</span>
+                </>
+              ) : (
+                <div>
+                  {item.quantity} × {money(item.unitPriceMinor)} {money(t.amounts[i])}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+        <section className="paper-summary">
           <strong>Totals</strong>
-          <div>Subtotal {money(t.subtotalMinor)}</div>
-          {d.discount && <div>Discount {money(t.discountAmountMinor)}</div>}
-          {d.tax && (
+          <div>
+            <span>Subtotal</span> {money(t.subtotalMinor)}
+          </div>
+          {d.discount && (
             <div>
-              {d.tax.name || 'Tax'} ({d.tax.percentage}%) {money(t.taxAmountMinor)}
+              <span>Discount</span> {concept && '−'}
+              {money(t.discountAmountMinor)}
             </div>
           )}
-          <div className="paper-total">Total {money(t.totalMinor)}</div>
+          {d.tax && (
+            <div>
+              <span>
+                {d.tax.name || 'Tax'} ({d.tax.percentage}%)
+              </span>{' '}
+              {money(t.taxAmountMinor)}
+            </div>
+          )}
+          <div className="paper-total">
+            <span>Total</span> {money(t.totalMinor)}
+          </div>
         </section>
-        {[
-          ['Notes', d.notes],
-          ['Terms', d.terms],
-          ['Payment instructions', d.paymentInstructions],
-        ].map(([label, value]) =>
-          value ? (
-            <section key={label}>
-              <strong>{label}</strong>
-              {value}
-            </section>
-          ) : null,
-        )}
+        <div className="paper-terms">
+          {[
+            ['Notes', d.notes],
+            ['Terms', d.terms],
+            ['Payment instructions', d.paymentInstructions],
+          ].map(([label, value]) =>
+            value ? (
+              <section key={label}>
+                <strong>{label}</strong>
+                {value}
+              </section>
+            ) : null,
+          )}
+        </div>
         {s && (
-          <section style={{ textAlign: style.signaturePosition ?? 'left' }}>
+          <section className="paper-sign" style={{ textAlign: style.signaturePosition ?? 'left' }}>
             {s.type === 'typed' ? (
               <span
                 style={{
@@ -121,10 +188,12 @@ export function Document({
             )}
           </section>
         )}
-        <section>{style.footer}</section>
-        {!d.removeBranding && (
-          <div style={{ color: style.secondaryColor ?? '#414755', fontSize: '1.5cqw' }}>InvoiceSide</div>
-        )}
+        <div className="paper-end">
+          <section>{style.footer}</section>
+          {!d.removeBranding && (
+            <div style={{ color: style.secondaryColor ?? '#414755', fontSize: '1.5cqw' }}>InvoiceSide</div>
+          )}
+        </div>
       </article>
     </div>
   );

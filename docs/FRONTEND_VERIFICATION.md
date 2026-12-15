@@ -77,3 +77,36 @@ npm run build:frontend
 - Keep launch on hold. Before release, verify a restricted staging Atlas identity and network, email delivery, proxy and shared rate limits, monitoring and restore drills. Confirm retention, erasure, privacy, terms, tax rounding, commercial entitlements, approved assets and PDF language coverage. Review CSP hardening for inline Next bootstrap scripts. Checkout, recurring invoices, invoice email, recipient signing and other deferred features remain unavailable. See [release gates](BACKEND_AUDIT.md).
 
 [Editor](frontend-preview/editor.webp) · [Dark mobile editor](frontend-preview/mobile-editor.webp) · [PDF on the left and HTML on the right for each sample](frontend-preview/pdfs.webp)
+
+## Stitch refinement · 14 December 2026
+
+[Login](frontend-preview/stitch-login.webp) · [Mobile signup](frontend-preview/stitch-signup.webp) · [Template concepts](frontend-preview/stitch-gallery.webp) · [Dark settings](frontend-preview/stitch-dark.webp)
+
+- Reviewed the six HTML exports, design system and supplied logo image. The archive contained no separate page screenshots. Adapted the navy grid, layered invoice, signature badge, password reveal, field spacing and tactile controls with local CSS, existing React components and self-hosted Red Hat Mono. Kept the twelve-section home page, approved logo, dashboard structure, sidebar and theme. No export scripts or new runtime packages.
+- Replaced the local login draft's fixed input values and duplicate submission flow with the shared form. Removed unsupported sign-in options. Confirmed the frontend uses in-memory access tokens, dashboard-only return paths and private PDF object URLs. No Google login or connected-account operations appear in OpenAPI. Both need a backend contract before enabling controls.
+- The template gallery shows plan labels, selectable current layouts and enlarged samples. The gallery and draft editor default to the six professional screen designs. Template selection respects existing Free and Pro access. The published PDF is authoritative.
+- Frontend workspace lint, strict type check, 7 unit tests, 6 Chrome tests, production build and npm audit passed (zero reported vulnerabilities). Browser checks used synthetic mail and local accounts. Added password visibility by keyboard, reduced motion, login axe checks, locked template, concept gallery, modal dismissal, template switching, EUR/USD selection and PDF viewer opening. Download checked for a PDF header. Opening the viewer does not prove pixel parity.
+- A local desktop Chrome login sample measured 104 ms first contentful paint and 691,941 resource transfer bytes. The cached signup navigation returned no paint timing. No field performance claim. Mobile hides decorative artwork. Reduced motion suppresses the 3D hover. Still outstanding are physical devices, other browser engines, screen reader testing, real Google authentication, live inbox delivery, paid plan testing, export completeness and deletion policy checks. Existing release gates remain in force.
+
+## Authenticated UI and document designs · 14 December 2026
+
+Mobile invoices [before](frontend-preview/before-invoices390.webp) and [after](frontend-preview/after-invoices390.webp) · Client search [before](frontend-preview/before-clients390.webp) and [after](frontend-preview/after-clients390.webp) · Editor [before](frontend-preview/before-Template.webp) and [after](frontend-preview/after-Template.webp)
+
+- Checked 12 route views at 1366, 820 and 390 CSS pixels using synthetic data in Chrome. No page-level horizontal overflow in those checks. Checked controls and modals with pointer and keyboard, including stable action bounds on hover. The editor, detail view, PDF viewer, lifecycle, conflict handling, signatures and appearance controls received targeted journey coverage. Light and dark views were sampled. This does not establish every device or browser combination.
+- Frontend lint and strict types passed. All seven frontend unit tests and the dashboard, journey and settings Playwright tests passed. Test the dashboard independently with the existing local fixture and `npm run e2e -w frontend -- dashboard.spec.ts`. Set UI_CAPTURE_DIR to a writable absolute directory for visual evidence.
+- Select an available template directly from Templates or Create invoice. Use **Show standard PDF layout** to compare the download layout in the gallery or live preview. The [gallery](frontend-preview/after-concepts.webp) uses synthetic examples. Each study calculated USD 3,939.84 from USD 3,840 less 5% plus 8% tax. Current PDF selection and entitlements are unchanged. Designs are continuous, screen-only studies.
+
+### PDFKit implementation handoff
+
+Use the named regions in `frontend/src/features/invoices/document.css` and the dynamic Document component as the design specification. Convert cqw to page-width percentages. Use the existing stored fields and calculated minor-unit totals. Preserve the current renderer for historical published versions. Introduce a new renderer version only after approval.
+
+| Study | Layout required for export |
+| --- | --- |
+| [Classic · Free](frontend-preview/after-Classic.webp) | Top rule, uppercase title opposite ruled number, equal framed party boxes, alternating table bands, right summary with double rule. |
+| [Modern · Free](frontend-preview/after-Modern.webp) | Tinted masthead 22% of paper width tall, oversized number, horizontal dates, recipient first, right-aligned sender, rounded table band and filled total. |
+| [Minimal · Free](frontend-preview/after-Minimal.webp) | 9% margins, sender first in a three-column grid, stacked dates, thin table rules, horizontal totals with absent fields omitted, notes opposite signature. |
+| [Executive · Pro](frontend-preview/after-Executive.webp) | Full-height 31% tinted sidebar for logo, issuer, dates and terms. Right panel for title, recipient, narrower table and inset summary. Repeat rail on continuations. |
+| [Creative · Pro](frontend-preview/after-Creative.webp) | Paired accent discs clear of the title, soft party blocks, pill header and dashed rules. Large total on the left with instructions on the right. |
+| [Editorial · Pro](frontend-preview/after-Editorial.webp) | Ruled serif masthead, asymmetric 23/36/41 metadata and address grid, indexed rows, narrow notes column, wide right summary. |
+
+Measure wrapped text and currency widths before drawing. Repeat column titles after page breaks and keep each total and signature intact. Compare A4 and Letter fixtures for long addresses, multilingual text, high precision, optional fields, custom colors, fonts, logos, signature alignment and branding removal. PDF parity, pagination under stress and paid-account access remain unverified.

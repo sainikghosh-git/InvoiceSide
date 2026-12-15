@@ -57,7 +57,7 @@ export default function Overview() {
         </div>
       ) : (
         <div className="table-wrap" role="region" aria-label="Recent invoices" tabIndex={0}>
-          <table>
+          <table className="invoice-ledger">
             <Head />
             <tbody>
               {s.recent.map((item) => (

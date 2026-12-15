@@ -7,6 +7,8 @@ export interface IVerificationToken extends Document {
   userId: Types.ObjectId;
   type: VerificationTokenType;
   tokenHash: string;
+  signupPasswordHash?: string;
+  signupName?: string;
   expiresAt: Date;
   usedAt?: Date;
   createdAt: Date;
@@ -29,6 +31,8 @@ const verificationTokenSchema = new Schema<IVerificationToken>(
       type: String,
       required: true,
     },
+    signupPasswordHash: { type: String, select: false },
+    signupName: { type: String },
     expiresAt: {
       type: Date,
       required: true,

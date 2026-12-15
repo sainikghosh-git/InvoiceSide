@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useRef } from 'react';
+import { Eye, EyeOff, ArrowRight, LoaderCircle } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import Link from 'next/link';
@@ -28,6 +29,7 @@ type Inputs = {
   acceptTerms: boolean;
 };
 export default function Auth({ mode }: { mode: Exclude<keyof typeof names, 'resend-verification'> }) {
+  const [visible, reveal] = useState(false);
   const [ready, enable] = useState(false);
   const [step, set] = useState<keyof typeof names>(mode),
     [done, finish] = useState(''),
@@ -77,13 +79,20 @@ export default function Auth({ mode }: { mode: Exclude<keyof typeof names, 'rese
             ? 'Password reset. Sign in with your new password.'
             : recover
               ? 'If an account exists, check your inbox for a password reset link.'
-              : 'If your address is eligible, check your inbox for a verification link.',
+              : 'Check your inbox and spam folder for a verification link. Use the password from that signup. If you already verified your email, log in instead.',
       );
     });
   }
   return (
     <div className="panel stack">
       <h1 className="text-3xl tracking-tight font-semibold">{done ? 'Next step' : names[step]}</h1>
+      {!done && (login || signup) && (
+        <p className="hint">
+          {login
+            ? 'Welcome back. Continue to your invoice workspace.'
+            : 'Create and customize your first invoice for free.'}
+        </p>
+      )}
       {done ? (
         <p role="status">{done}</p>
       ) : (
@@ -112,15 +121,26 @@ export default function Auth({ mode }: { mode: Exclude<keyof typeof names, 'rese
               <p className="hint">Enter the password you used when signing up to confirm this address.</p>
             )}
             {(signup || login || verify || change) && (
-              <Field
-                label={change ? 'New password' : 'Password'}
-                type="password"
-                autoComplete={signup || change ? 'new-password' : 'current-password'}
-                minLength={signup || change ? 12 : 1}
-                maxLength={128}
-                required
-                {...register('password')}
-              />
+              <div className="relative">
+                <Field
+                  label={change ? 'New password' : 'Password'}
+                  type={visible ? 'text' : 'password'}
+                  autoComplete={signup || change ? 'new-password' : 'current-password'}
+                  minLength={signup || change ? 12 : 1}
+                  maxLength={signup || change ? 72 : 128}
+                  style={{ paddingRight: 52 }}
+                  required
+                  {...register('password')}
+                />
+                <button
+                  type="button"
+                  aria-label={visible ? 'Hide password' : 'Show password'}
+                  onClick={() => reveal(!visible)}
+                  className="absolute bottom-0 right-0 grid place-items-center size-[50px] text-slate-600"
+                >
+                  {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+                </button>
+              </div>
             )}
             {(signup || change) && (
               <>
@@ -148,8 +168,23 @@ export default function Auth({ mode }: { mode: Exclude<keyof typeof names, 'rese
               </label>
             )}
             {a.feedback}
-            <Button type="submit" disabled={a.pending}>
-              {a.pending ? 'Please wait…' : names[step]}
+            {verify && a.error != null && (
+              <Link href="/signup" className="textlink">
+                Start signup again
+              </Link>
+            )}
+            <Button type="submit" size="large" disabled={a.pending} aria-busy={a.pending}>
+              {a.pending ? (
+                <>
+                  <LoaderCircle aria-hidden className="motion-safe:animate-spin" size={18} />
+                  Please wait…
+                </>
+              ) : (
+                <>
+                  {names[step]}
+                  <ArrowRight aria-hidden size={18} />
+                </>
+              )}
             </Button>
           </fieldset>
         </form>
@@ -173,8 +208,11 @@ export default function Auth({ mode }: { mode: Exclude<keyof typeof names, 'rese
         {(login || (verify && !done) || (signup && done)) && (
           <button
             className="textlink text-left"
+            disabled={a.pending}
             onClick={() => {
               reset();
+              token.current = '';
+              a.clearFeedback();
               finish('');
               set('resend-verification');
             }}
